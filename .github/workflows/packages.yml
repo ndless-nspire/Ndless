@@ -139,26 +139,20 @@ jobs:
               export DEBIAN_FRONTEND=noninteractive
               apt-get update
               apt-get install -y --no-install-recommends \
-                build-essential php-cli zip /packages/*.deb
+                build-essential php-cli 7zip /packages/*.deb
               version=$(dpkg-deb -f /packages/*.deb Version)
 
               work=$(mktemp -d)
               trap '\''rm -rf "$work"'\'' EXIT HUP INT TERM
-              cp -a ndless Makefile.include "$work/"
+              cp -a ndless Makefile Makefile.include README.md \
+                Mozilla-Public-License-v1.1.html "$work/"
               # The syscall generator writes headers into the SDK.
               cp -a "$(nspire-tools path)" "$work/ndless-sdk"
               export PATH="$work/ndless-sdk/bin:$work/ndless-sdk/toolchain/install/bin:$PATH"
               make -j"$(nproc)" -C "$work/ndless"
 
-              mkdir -p "$work/dist/persistent"
-              cp README.md Mozilla-Public-License-v1.1.html "$work/dist/"
-              cp "$work"/ndless/calcbin/* "$work/dist/"
-              mv "$work"/dist/persistent_*.tns "$work/dist/persistent/"
-              rm "$work"/dist/downgradefix_3.9*.tns \
-                "$work/dist/ndless_installer_3.9.0_classic.tns"
-              cp -a /usr/share/ndless/samples "$work/dist/"
-              cd "$work/dist"
-              zip -r "/out/ndless-$version.zip" .
+              make -C "$work" dist-only SAMPLES="/usr/share/ndless/samples/*.tns"
+              cp "$work/dist/ndless.zip" "/out/ndless-$version.zip"
             '
       - name: Upload Ndless
         uses: actions/upload-artifact@v7
