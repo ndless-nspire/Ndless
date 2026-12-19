@@ -22,10 +22,6 @@ git submodule --quiet foreach --recursive \
     'git config --file "$BREW_GIT_CONFIG" "url.file://$PWD/.insteadOf" "$(git config --get remote.origin.url)"'
 git config --global --add include.path "$BREW_GIT_CONFIG"
 
-if brew --prefix --installed openssl@1.1 >/dev/null 2>&1; then
-    brew unlink openssl@1.1
-fi
-brew install --overwrite python@3.13
 brew tap --custom-remote ndless/ci "$source"
 formula="$(brew --repository ndless/ci)/Formula/ndless-sdk.rb"
 ruby - "$GITHUB_WORKSPACE/Formula/ndless-sdk.rb" "$formula" "$PACKAGE_VERSION" "$GITHUB_SHA" <<'RUBY'
@@ -39,6 +35,9 @@ SOURCE
 File.write(path, formula)
 RUBY
 
+brew trust --formula ndless/ci/ndless-sdk
+brew deps --include-build --topological ndless/ci/ndless-sdk > "$work/dependencies"
+xargs brew install --overwrite < "$work/dependencies"
 brew install --verbose --build-bottle ndless/ci/ndless-sdk
 cp "$formula" "$out/ndless-sdk.rb"
 (cd "$out" && brew bottle --json ndless/ci/ndless-sdk)
